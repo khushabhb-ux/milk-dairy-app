@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Milk Dairy Farm App</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f7fb;
+      padding: 20px;
+    }
+
+    h1, h2 {
+      color: #1f2937;
+    }
+
+    .card {
+      background: white;
+      padding: 18px;
+      margin-bottom: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    input, select, button {
+      padding: 10px;
+      margin: 6px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      background: #2563eb;
+      color: white;
+      cursor: pointer;
+      border: none;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+    }
+
+    th {
+      background: #2563eb;
+      color: white;
+    }
+
+    .danger {
+      background: #dc2626;
+    }
+
+    .success {
+      background: #16a34a;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Milk Dairy Farm App</h1>
+
+  <div class="card">
+    <h2>Farmer Add Karo</h2>
+    <input type="text" id="farmerName" placeholder="Farmer ka naam" />
+    <input type="text" id="farmerMobile" placeholder="Mobile number" />
+    <button onclick="addFarmer()">Add Farmer</button>
+  </div>
+
+  <div class="card">
+    <h2>Roz ka Subah/Shaam Bhav Set Karo</h2>
+    <input type="date" id="rateDate" />
+    <input type="number" id="morningRate" placeholder="Subah ka bhav per litre" />
+    <input type="number" id="eveningRate" placeholder="Shaam ka bhav per litre" />
+    <button onclick="saveDailyRate()">Save Rate</button>
+  </div>
+
+  <div class="card">
+    <h2>Daily Milk Entry</h2>
+
+    <input type="date" id="entryDate" />
+
+    <select id="farmerSelect">
+      <option value="">Farmer select karo</option>
+    </select>
+
+    <input type="number" id="morningMilk" placeholder="Subah milk litre" />
+    <input type="number" id="eveningMilk" placeholder="Shaam milk litre" />
+
+    <button class="success" onclick="addMilkEntry()">Save Milk Entry</button>
+  </div>
+
+  <div class="card">
+    <h2>Milk Entries Report</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Farmer</th>
+          <th>Subah Litre</th>
+          <th>Subah Bhav</th>
+          <th>Subah Amount</th>
+          <th>Shaam Litre</th>
+          <th>Shaam Bhav</th>
+          <th>Shaam Amount</th>
+          <th>Total Litre</th>
+          <th>Total Amount</th>
+          <th>Delete</th>
+        </tr>
+      </thead>
+      <tbody id="entryTable"></tbody>
+    </table>
+  </div>
+
+  <script>
+    let farmers = JSON.parse(localStorage.getItem("farmers")) || [];
+    let dailyRates = JSON.parse(localStorage.getItem("dailyRates")) || [];
+    let milkEntries = JSON.parse(localStorage.getItem("milkEntries")) || [];
+
+    function saveData() {
+      localStorage.setItem("farmers", JSON.stringify(farmers));
+      localStorage.setItem("dailyRates", JSON.stringify(dailyRates));
+      localStorage.setItem("milkEntries", JSON.stringify(milkEntries));
+    }
+
+    function addFarmer() {
+      const name = document.getElementById("farmerName").value.trim();
+      const mobile = document.getElementById("farmerMobile").value.trim();
+
+      if (!name) {
+        alert("Farmer ka naam bharo");
+        return;
+      }
+
+      farmers.push({
+        id: Date.now(),
+        name: name,
+        mobile: mobile
+      });
+
+      saveData();
+
+      document.getElementById("farmerName").value = "";
+      document.getElementById("farmerMobile").value = "";
+
+      loadFarmers();
+
+      alert("Farmer add ho gaya");
+    }
+
+    function loadFarmers() {
+      const select = document.getElementById("farmerSelect");
+      select.innerHTML = '<option value="">Farmer select karo</option>';
+
+      farmers.forEach(farmer => {
+        const option = document.createElement("option");
+        option.value = farmer.id;
+        option.textContent = farmer.name;
+        select.appendChild(option);
+      });
+    }
+
+    function saveDailyRate() {
+      const date = document.getElementById("rateDate").value;
+      const morningRate = Number(document.getElementById("morningRate").value);
+      const eveningRate = Number(document.getElementById("eveningRate").value);
+
+      if (!date || morningRate <= 0 || eveningRate <= 0) {
+        alert("Date, subah ka bhav aur shaam ka bhav sahi bharo");
+        return;
+      }
+
+      const existingRate = dailyRates.find(rate => rate.date === date);
+
+      if (existingRate) {
+        existingRate.morningRate = morningRate;
+        existingRate.eveningRate = eveningRate;
+      } else {
+        dailyRates.push({
+          date: date,
+          morningRate: morningRate,
+          eveningRate: eveningRate
+        });
+      }
+
+      saveData();
+
+      document.getElementById("morningRate").value = "";
+      document.getElementById("eveningRate").value = "";
+
+      alert("Aaj ka bhav save ho gaya");
+    }
+
+    function addMilkEntry() {
+      const date = document.getElementById("entryDate").value;
+      const farmerId = Number(document.getElementById("farmerSelect").value);
+      const morningMilk = Number(document.getElementById("morningMilk").value) || 0;
+      const eveningMilk = Number(document.getElementById("eveningMilk").value) || 0;
+
+      if (!date || !farmerId) {
+        alert("Date aur farmer select karo");
+        return;
+      }
+
+      const rate = dailyRates.find(rate => rate.date === date);
+
+      if (!rate) {
+        alert("Is date ka subah/shaam bhav pehle set karo");
+        return;
+      }
+
+      const farmer = farmers.find(farmer => farmer.id === farmerId);
+
+      const morningAmount = morningMilk * rate.morningRate;
+      const eveningAmount = eveningMilk * rate.eveningRate;
+      const totalLitre = morningMilk + eveningMilk;
+      const totalAmount = morningAmount + eveningAmount;
+
+      milkEntries.push({
+        id: Date.now(),
+        date: date,
+        farmerId: farmerId,
+        farmerName: farmer.name,
+        morningMilk: morningMilk,
+        morningRate: rate.morningRate,
+        morningAmount: morningAmount,
+        eveningMilk: eveningMilk,
+        eveningRate: rate.eveningRate,
+        eveningAmount: eveningAmount,
+        totalLitre: totalLitre,
+        totalAmount: totalAmount
+      });
+
+      saveData();
+
+      document.getElementById("morningMilk").value = "";
+      document.getElementById("eveningMilk").value = "";
+
+      loadEntries();
+
+      alert("Milk entry save ho gayi");
+    }
+
+    function loadEntries() {
+      const table = document.getElementById("entryTable");
+      table.innerHTML = "";
+
+      milkEntries.forEach(entry => {
+        const row = document.createElement("tr");
+
+        row.innerHTML = `
+          <td>${entry.date}</td>
+          <td>${entry.farmerName}</td>
+          <td>${entry.morningMilk}</td>
+          <td>₹${entry.morningRate}</td>
+          <td>₹${entry.morningAmount}</td>
+          <td>${entry.eveningMilk}</td>
+          <td>₹${entry.eveningRate}</td>
+          <td>₹${entry.eveningAmount}</td>
+          <td>${entry.totalLitre}</td>
+          <td>₹${entry.totalAmount}</td>
+          <td>
+            <button class="danger" onclick="deleteEntry(${entry.id})">Delete</button>
+          </td>
+        `;
+
+        table.appendChild(row);
+      });
+    }
+
+    function deleteEntry(id) {
+      milkEntries = milkEntries.filter(entry => entry.id !== id);
+      saveData();
+      loadEntries();
+    }
+
+    loadFarmers();
+    loadEntries();
+  </script>
+
+</body>
+</html>
